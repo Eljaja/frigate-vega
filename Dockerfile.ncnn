@@ -1,0 +1,20 @@
+FROM python:3.9-bullseye@sha256:3dcaf39bbe2d6d8031a4a7ce68a20f2d494419aca18ec064f9e82e146e97a0ed AS build
+WORKDIR /src
+RUN pip install --no-cache-dir cmake==3.31.6 ninja==1.11.1.4 && \
+    curl -fsSL https://files.pythonhosted.org/packages/b7/50/32b5172afe7d3e0dce410b7d8f4a5b7b84b942a0d69affbaedf669de52bc/ncnn-1.0.20261020.tar.gz -o source.tar.gz && \
+    echo 'ad8cdd63e9755cfa8e23b9b6d9ce46156077d80298a89e7c3ba325ffccfca200  source.tar.gz' | sha256sum -c - && \
+    tar xzf source.tar.gz --strip-components=1
+COPY vega.patch .
+ARG JOBS=6
+RUN patch -p1 < vega.patch && \
+    cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+        -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O3 -DNDEBUG -ffp-contract=off" \
+        -DNCNN_PYTHON=ON -DNCNN_VULKAN=ON -DNCNN_OPENMP=OFF \
+        -DNCNN_RUNTIME_CPU=OFF -DNCNN_AVX=OFF -DNCNN_INT8=OFF \
+        -DNCNN_DISABLE_RTTI=OFF -DNCNN_DISABLE_EXCEPTION=OFF \
+        -DNCNN_BUILD_EXAMPLES=OFF -DNCNN_BUILD_BENCHMARK=OFF -DNCNN_BUILD_TOOLS=OFF && \
+    cmake --build build --target pyncnn -j "$JOBS"
+FROM scratch
+COPY --from=build /src/build/python/ncnn/*.so /
+COPY --from=build /src/LICENSE.txt /ncnn-LICENSE.txt
+COPY --from=build /src/glslang/LICENSE.txt /glslang-LICENSE.txt

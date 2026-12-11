@@ -1,0 +1,89 @@
+--- a/src/layer/vulkan/shader/vulkan_activation.comp
++++ b/src/layer/vulkan/shader/vulkan_activation.comp
+@@ -6,6 +6,8 @@
+ 
+ afp activation_afp(afp v, int activation_type, float activation_param_0, float activation_param_1)
+ {
++    if (activation_type == 103)
++        return roundEven(clamp(v, afp(activation_param_0), afp(activation_param_1)));
+     if (activation_type == 1)
+     {
+         v = max(v, afp(0.f));
+@@ -45,6 +47,8 @@
+ 
+ afpvec4 activation_afpvec4(afpvec4 v, int activation_type, float activation_param_0, float activation_param_1)
+ {
++    if (activation_type == 103)
++        return roundEven(clamp(v, afp(activation_param_0), afp(activation_param_1)));
+     if (activation_type == 1)
+     {
+         v = max(v, afp(0.f));
+--- a/src/layer/vulkan/eltwise_vulkan.cpp
++++ b/src/layer/vulkan/eltwise_vulkan.cpp
+@@ -20,10 +20,14 @@
+ {
+     const Mat& shape = top_shapes.empty() ? Mat() : top_shapes[0];
+ 
+-    std::vector<vk_specialization_type> specializations(3);
++    if (op_type == 101 && coeffs.w != 4)
++        return -1;
++    std::vector<vk_specialization_type> specializations(5);
+     specializations[0].i = op_type;
+     specializations[1].i = coeffs.w == 0 ? 0 : 1;
+     specializations[2].u32 = shape.total() * shape.elempack / 4;
++    specializations[3].f = op_type == 101 ? coeffs[2] : 0.f;
++    specializations[4].f = op_type == 101 ? coeffs[3] : 0.f;
+ 
+     const int local_size_x = std::max(16, (int)vkdev->info.subgroup_size());
+ 
+--- a/src/layer/vulkan/shader/eltwise.comp
++++ b/src/layer/vulkan/shader/eltwise.comp
+@@ -6,6 +6,8 @@
+ layout(constant_id = 0) const int op_type = 0;
+ layout(constant_id = 1) const int coeff_term = 0;
+ layout(constant_id = 2) const uint n = 0;
++layout(constant_id = 3) const float lower_bound = 0.f;
++layout(constant_id = 4) const float upper_bound = 0.f;
+ 
+ layout(binding = 0) readonly buffer bottom_blob1 { sfpvec4 bottom_blob1_data[]; };
+ layout(binding = 1) readonly buffer bottom_blob2 { sfpvec4 bottom_blob2_data[]; };
+@@ -49,6 +51,12 @@
+         if (op_type == 1)
+             res = v1 * afp(p.coeff0) + v2 * afp(p.coeff1);
+ 
++        if (op_type == 101)
++        {
++            res = v1 * afp(p.coeff0) + v2 * afp(p.coeff1);
++            res = roundEven(clamp(res, afp(lower_bound), afp(upper_bound)));
++        }
++
+         if (op_type == 2)
+             res = max(v1, v2);
+     }
+--- a/src/layer/convolution.cpp
++++ b/src/layer/convolution.cpp
+@@ -50,5 +50,5 @@
+-    if (activation_type < 0 || activation_type > 6)
++    if ((activation_type < 0 || activation_type > 6) && !(activation_type == 103 && activation_params.w == 2))
+         return -1;
+ 
+     if ((activation_type == 2 && activation_params.w < 1) || ((activation_type == 3 || activation_type == 6) && activation_params.w < 2))
+         return -1;
+--- a/src/layer/convolutiondepthwise.cpp
++++ b/src/layer/convolutiondepthwise.cpp
+@@ -57,5 +57,5 @@
+-    if (activation_type < 0 || activation_type > 6)
++    if ((activation_type < 0 || activation_type > 6) && !(activation_type == 103 && activation_params.w == 2))
+         return -1;
+ 
+     if ((activation_type == 2 && activation_params.w < 1) || ((activation_type == 3 || activation_type == 6) && activation_params.w < 2))
+         return -1;
+--- a/src/layer/eltwise.cpp
++++ b/src/layer/eltwise.cpp
+@@ -21,5 +21,5 @@
+ #if NCNN_VALIDATION
+-    if (op_type < Operation_PROD || op_type > Operation_MAX)
++    if ((op_type < Operation_PROD || op_type > Operation_MAX) && !(op_type == 101 && coeffs.w == 4))
+         return -1;
+ 
+     if (coeffs_type != 0 && coeffs_type != 4 && coeffs_type != 5 && coeffs_type != 6)

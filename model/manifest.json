@@ -1,0 +1,87 @@
+{
+  "input": "image",
+  "fused_rounding": true,
+  "output": "packed",
+  "boxes": [
+    {
+      "cells": 400,
+      "channels": 12,
+      "scale": 0.07365873456001282,
+      "zero": 190
+    },
+    {
+      "cells": 100,
+      "channels": 24,
+      "scale": 0.034357696771621704,
+      "zero": 143
+    },
+    {
+      "cells": 25,
+      "channels": 24,
+      "scale": 0.02889104187488556,
+      "zero": 127
+    },
+    {
+      "cells": 9,
+      "channels": 24,
+      "scale": 0.027995044365525246,
+      "zero": 123
+    },
+    {
+      "cells": 4,
+      "channels": 24,
+      "scale": 0.020045075565576553,
+      "zero": 137
+    },
+    {
+      "cells": 1,
+      "channels": 24,
+      "scale": 0.019956616684794426,
+      "zero": 149
+    }
+  ],
+  "scores": [
+    {
+      "cells": 400,
+      "channels": 273,
+      "scale": 0.04669516906142235,
+      "zero": 229
+    },
+    {
+      "cells": 100,
+      "channels": 546,
+      "scale": 0.04855234548449516,
+      "zero": 220
+    },
+    {
+      "cells": 25,
+      "channels": 546,
+      "scale": 0.04088811203837395,
+      "zero": 217
+    },
+    {
+      "cells": 9,
+      "channels": 546,
+      "scale": 0.039150942116975784,
+      "zero": 219
+    },
+    {
+      "cells": 4,
+      "channels": 546,
+      "scale": 0.03046281449496746,
+      "zero": 231
+    },
+    {
+      "cells": 1,
+      "channels": 546,
+      "scale": 0.032394226640462875,
+      "zero": 221
+    }
+  ],
+  "num_classes": 91,
+  "postprocess_inputs": [
+    318,
+    327,
+    324
+  ]
+}
